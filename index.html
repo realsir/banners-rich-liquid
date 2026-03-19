@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Rich Liquid Banners</title>
+    <style>
+        :root {
+            --glass: rgba(255,255,255,.15);
+            --stroke: rgba(255,255,255,.20);
+            --shadow: 0 20px 60px rgba(0,0,0,.40);
+            --radius: 24px;
+            --ink: rgba(255,255,255,.95);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+            cursor: url(0.png), auto !important;
+        }
+
+        body {
+            font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+            background-image: url('fon-1.png');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            overflow: hidden;
+            opacity: 0;
+            transition: opacity 1s ease-in-out 1.5s;
+            position: relative;
+            cursor: url(0.png), auto !important;
+        }
+
+        body.loaded {
+            opacity: 1;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: inherit;
+            background-size: cover;
+            background-position: center;
+            z-index: -1;
+        }
+
+        #stage {
+            position: fixed;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            z-index: 3;
+            padding: 20px;
+            pointer-events: auto;
+            cursor: url(0.png), auto !important;
+        }
+
+        #title {
+            font-family: 'Dancing Script', cursive;
+            font-size: clamp(3rem, 8vw, 6rem);
+            background: linear-gradient(45deg, var(--ink), rgba(255,255,255,0.8));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-align: center;
+            margin-bottom: 20px;
+            text-shadow: 0 0 40px rgba(255,255,255,0.4);
+            filter: drop-shadow(0 15px 30px rgba(0,0,0,0.3));
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeInUp 1s ease-out 0.5s forwards;
+            cursor: url(0.png), auto !important;
+        }
+
+        #inner {
+            position: fixed;
+            inset: 0;
+            z-index: 4;
+            overflow: hidden;
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 800ms ease;
+            padding: 20px;
+            cursor: url(0.png), auto !important;
+        }
+
+        #inner.active {
+            pointer-events: auto;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .innerWrap {
+            margin: 0 auto;
+            width: min(1400px, 96vw);
+            height: calc(100vh - 40px);
+            background: var(--glass);
+            border: 1px solid var(--stroke);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(20px);
+            overflow: hidden;
+            cursor: url(0.png), auto !important;
+        }
+
+        .grid {
+            height: 100%;
+            padding: 24px;
+            overflow: auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 18px;
+            align-content: start;
+            cursor: url(0.png), auto !important;
+        }
+
+        .thumb {
+            background: transparent;
+            border: none;
+            border-radius: 20px;
+            padding: 4px;
+            box-shadow: 0 12px 30px rgba(0,0,0,.3);
+            cursor: url(0.png), pointer !important;
+            transition: all 250ms ease;
+            display: grid;
+            place-items: center;
+            aspect-ratio: 1;
+            position: relative;
+            opacity: 0;
+            transform: translateY(40px);
+            animation: slideInUp 0.7s ease-out forwards;
+        }
+
+        .thumb:nth-child(10n+1) { animation-delay: 0.1s; }
+        .thumb:nth-child(10n+2) { animation-delay: 0.12s; }
+        .thumb:nth-child(10n+3) { animation-delay: 0.14s; }
+        .thumb:nth-child(10n+4) { animation-delay: 0.16s; }
+        .thumb:nth-child(10n+5) { animation-delay: 0.18s; }
+        .thumb:nth-child(10n+6) { animation-delay: 0.2s; }
+        .thumb:nth-child(10n+7) { animation-delay: 0.22s; }
+        .thumb:nth-child(10n+8) { animation-delay: 0.24s; }
+        .thumb:nth-child(10n+9) { animation-delay: 0.26s; }
+        .thumb:nth-child(10n+10) { animation-delay: 0.28s; }
+
+        .thumb:hover {
+            transform: translateY(-8px) scale(1.05);
+            box-shadow: 0 25px 50px rgba(0,0,0,.45);
+        }
+
+        .thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 16px;
+            filter: drop-shadow(0 6px 12px rgba(0,0,0,.25));
+            transition: all 0.3s ease;
+        }
+
+        .thumb:hover img {
+            filter: drop-shadow(0 8px 20px rgba(0,0,0,.35));
+            transform: scale(1.03);
+        }
+
+        #modal {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: rgba(0,0,0,.85);
+            backdrop-filter: blur(8px);
+            z-index: 10;
+            cursor: url(0.png), auto !important;
+        }
+
+        #modal.open {
+            display: flex;
+        }
+
+        .modalCard {
+            width: min(900px, 96vw);
+            max-height: 88vh;
+            background: #000;
+            border-radius: 24px;
+            box-shadow: 0 30px 80px rgba(0,0,0,.6);
+            overflow: hidden;
+            border: 2px solid rgba(255,255,255,.1);
+            display: grid;
+            grid-template-rows: auto 1fr;
+            cursor: url(0.png), auto !important;
+        }
+
+        .modalBar {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 15px 20px;
+            background: rgba(0,0,0,.9);
+            border-bottom: 1px solid rgba(255,255,255,.1);
+            cursor: url(0.png), auto !important;
+        }
+
+        .closeBtn {
+            border: 1px solid rgba(255,255,255,.3);
+            background: rgba(255,255,255,.15);
+            border-radius: 14px;
+            padding: 10px 16px;
+            cursor: url(0.png), pointer !important;
+            font-weight: 600;
+            font-size: 14px;
+            color: #fff;
+            transition: all 0.3s ease;
+        }
+
+        .closeBtn:hover {
+            background: rgba(255,107,107,.8);
+            transform: scale(1.05);
+        }
+
+        .modalBody {
+            padding: 40px;
+            display: grid;
+            place-items: center;
+            background: #000;
+            cursor: url(0.png), auto !important;
+        }
+
+        .modalBody img {
+            width: 100%;
+            max-width: 800px;
+            max-height: 70vh;
+            object-fit: contain;
+            border-radius: 20px;
+            filter: drop-shadow(0 20px 40px rgba(255,255,255,.1));
+        }
+
+        .downloadBtn {
+            display: inline-block;
+            background: linear-gradient(45deg, #4facfe, #00f2fe);
+            color: white;
+            border: none;
+            padding: 16px 40px;
+            font-family: inherit;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: url(0.png), pointer !important;
+            text-decoration: none;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 12px 35px rgba(79,172,254,.4);
+            margin-top: 25px;
+            transition: all 0.3s ease;
+        }
+
+        .downloadBtn:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 18px 45px rgba(79,172,254,.6);
+        }
+
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+                gap: 14px;
+                padding: 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .grid {
+                grid-template-columns: repeat(auto-fill, minmax(95px, 1fr));
+                gap: 12px;
+            }
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <main id="stage">
+        <h1 id="title">rich life?</h1>
+    </main>
+
+    <section id="inner" aria-hidden="true">
+        <div class="innerWrap">
+            <div class="grid" id="grid"></div>
+        </div>
+    </section>
+
+    <div id="modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modalCard">
+            <div class="modalBar">
+                <button class="closeBtn" id="closeModal">Close</button>
+            </div>
+            <div class="modalBody">
+                <img id="modalImg" alt="Preview" />
+                <a id="downloadBtn" class="downloadBtn" target="_blank">DOWNLOAD</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        setTimeout(() => {
+            document.body.classList.add('loaded');
+        }, 1500);
+
+        const COUNT = 59;
+        const THUMB_PREFIX = '+';
+        const FULL_PREFIX = '+L-';
+
+        setTimeout(() => {
+            document.body.classList.add('active');
+            document.getElementById('stage').style.display = 'none';
+            document.getElementById('inner').classList.add('active');
+            document.getElementById('inner').setAttribute('aria-hidden', 'false');
+        }, 2500);
+
+        const grid = document.getElementById('grid');
+
+        function makeThumb(i) {
+            const btn = document.createElement('button');
+            btn.className = 'thumb';
+            btn.type = 'button';
+            btn.setAttribute('aria-label', `Open photo ${i}`);
+            btn.style.cursor = 'url(0.png), pointer';
+
+            const img = document.createElement('img');
+            img.src = `${THUMB_PREFIX}${i}.png`;
+            img.alt = `Photo ${i}`;
+            img.dataset.large = `${FULL_PREFIX}${i}.png`;
+
+            btn.appendChild(img);
+            btn.addEventListener('click', () => openModal(i));
+
+            return btn;
+        }
+
+        for (let i = 1; i <= COUNT; i++) {
+            grid.appendChild(makeThumb(i));
+        }
+
+        const modal = document.getElementById('modal');
+        const modalImg = document.getElementById('modalImg');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const closeModalBtn = document.getElementById('closeModal');
+
+        let lastFocusEl = null;
+
+        function openModal(i) {
+            lastFocusEl = document.activeElement;
+            modalImg.src = `${FULL_PREFIX}${i}.png`;
+            modalImg.alt = `Photo ${i}`;
+            downloadBtn.href = `${FULL_PREFIX}${i}.png`;
+            modal.classList.add('open');
+            modal.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+            closeModalBtn.focus();
+        }
+
+        function closeModal() {
+            modal.classList.remove('open');
+            modal.setAttribute('aria-hidden', 'true');
+            modalImg.src = '';
+            document.body.style.overflow = 'auto';
+            if (lastFocusEl && typeof lastFocusEl.focus === 'function') {
+                lastFocusEl.focus();
+            }
+        }
+
+        closeModalBtn.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modal.classList.contains('open')) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
